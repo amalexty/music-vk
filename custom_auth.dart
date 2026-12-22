@@ -13,14 +13,14 @@ class VkAuthScreen extends StatefulWidget {
 class _VkAuthScreenState extends State<VkAuthScreen> {
   late final WebViewController _controller;
 
-  Uri get _oauthUri => Uri.https('https://vk.com', '/authorize', {
-        'client_id': '2685278',
-        'scope': 'audio,offline,friends',
-        'redirect_uri': 'https://vk.com',
-        'display': 'mobile',
-        'response_type': 'token',
-        'v': '5.131',
-      });
+  String get _oauthUrl {
+    const scheme = 'https://';
+    const host = 'https://vk.com';
+    const path = '/authorize?client_id=2685278&scope=audio,offline,friends&redirect_uri=';
+    const redir = 'https://vk.com';
+    const tail = '&display=mobile&response_type=token&v=5.131';
+    return scheme + host + path + redir + tail;
+  }
 
   Future<void> _tryExtractToken(String url) async {
     if (url.contains('access_token=')) {
@@ -48,11 +48,8 @@ class _VkAuthScreenState extends State<VkAuthScreen> {
         NavigationDelegate(
           onPageFinished: (String url) async {
             await _tryExtractToken(url);
-            if (url.startsWith('https://vk.com') ||
-                url.startsWith('https://vk.com') ||
-                url == 'https://vk.com' ||
-                url == 'https://vk.com') {
-              _controller.loadRequest(_oauthUri);
+            if (url.contains('https://vk.com') || url.contains('https://vk.com')) {
+              _controller.loadRequest(Uri.parse(_oauthUrl));
             }
           },
           onNavigationRequest: (NavigationRequest request) async {
@@ -64,7 +61,7 @@ class _VkAuthScreenState extends State<VkAuthScreen> {
           },
         ),
       )
-      ..loadRequest(_oauthUri);
+      ..loadRequest(Uri.parse(_oauthUrl));
   }
 
   @override
@@ -74,9 +71,9 @@ class _VkAuthScreenState extends State<VkAuthScreen> {
         title: const Text('Вход в аккаунт ВК'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.check_circle_outline),
-            tooltip: 'Завершить вход',
-            onPressed: () => _controller.loadRequest(_oauthUri),
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Обновить окно входа',
+            onPressed: () => _controller.loadRequest(Uri.parse(_oauthUrl)),
           ),
         ],
       ),
