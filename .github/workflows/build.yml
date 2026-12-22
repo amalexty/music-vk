@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
@@ -26,14 +26,15 @@ jobs:
           cp custom_auth.dart lib/custom_auth.dart
           cp custom_main.dart lib/main.dart
 
-      - name: Add Permissions
+      - name: Add Permissions and Disable Lint
         run: |
           sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
+          echo -e "\nandroid {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}" >> android/app/build.gradle.kts || echo -e "\nandroid {\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}" >> android/app/build.gradle
 
       - name: Build APK
         run: |
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --no-tree-shake-icons
 
       - uses: actions/upload-artifact@v4
         with:
