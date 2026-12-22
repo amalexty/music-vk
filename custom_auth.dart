@@ -13,18 +13,27 @@ class VkAuthScreen extends StatefulWidget {
 class _VkAuthScreenState extends State<VkAuthScreen> {
   late final WebViewController _controller;
 
-  final String _authUrl =
-      'https://vk.com';
+  Uri get _oauthUri => Uri.https('https://vk.com', '/authorize', {
+        'client_id': '2685278',
+        'scope': 'audio,offline,friends',
+        'redirect_uri': 'https://vk.com',
+        'display': 'mobile',
+        'response_type': 'token',
+        'v': '5.131',
+      });
 
-  Future<void> _checkUrlForToken(String url) async {
+  Future<void> _tryExtractToken(String url) async {
     if (url.contains('access_token=')) {
-      final uri = Uri.parse(url.replaceFirst('#', '?'));
+      final fixedUrl = url.replaceFirst('#', '?');
+      final uri = Uri.parse(fixedUrl);
       final token = uri.queryParameters['access_token'];
       final userId = uri.queryParameters['user_id'];
       if (token != null && token.isNotEmpty) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('vk_token', token);
-        if (userId != null) await prefs.setString('vk_user_id', userId);
+        if (userId != null) {
+          await prefs.setString('vk_user_id', userId);
+        }
         widget.onSuccess();
       }
     }
@@ -38,23 +47,24 @@ class _VkAuthScreenState extends State<VkAuthScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (String url) async {
-            await _checkUrlForToken(url);
-            // Если после логина ВК перекинул в меню или ленту, возвращаем на выдачу токена
+            await _tryExtractToken(url);
             if (url.startsWith('https://vk.com') ||
-                url.startsWith('https://vk.com')) {
-              _controller.loadRequest(Uri.parse(_authUrl));
+                url.startsWith('https://vk.com') ||
+                url == 'https://vk.com' ||
+                url == 'https://vk.com') {
+              _controller.loadRequest(_oauthUri);
             }
           },
           onNavigationRequest: (NavigationRequest request) async {
             if (request.url.contains('access_token=')) {
-              await _checkUrlForToken(request.url);
+              await _tryExtractToken(request.url);
               return NavigationDecision.prevent;
             }
             return NavigationDecision.navigate;
           },
         ),
       )
-      ..loadRequest(Uri.parse(_authUrl));
+      ..loadRequest(_oauthUri);
   }
 
   @override
@@ -64,9 +74,9 @@ class _VkAuthScreenState extends State<VkAuthScreen> {
         title: const Text('Вход в аккаунт ВК'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Получить доступ',
-            onPressed: () => _controller.loadRequest(Uri.parse(_authUrl)),
+            icon: const Icon(Icons.check_circle_outline),
+            tooltip: 'Завершить вход',
+            onPressed: () => _controller.loadRequest(_oauthUri),
           ),
         ],
       ),
