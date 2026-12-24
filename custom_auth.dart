@@ -14,12 +14,11 @@ class _VkAuthScreenState extends State<VkAuthScreen> {
   late final WebViewController _controller;
 
   String get _oauthUrl {
-    const scheme = 'https://';
     const host = 'https://vk.com';
     const path = '/authorize?client_id=2685278&scope=audio,offline,friends&redirect_uri=';
     const redir = 'https://vk.com';
     const tail = '&display=mobile&response_type=token&v=5.131';
-    return scheme + host + path + redir + tail;
+    return host + path + redir + tail;
   }
 
   Future<void> _tryExtractToken(String url) async {
@@ -48,9 +47,6 @@ class _VkAuthScreenState extends State<VkAuthScreen> {
         NavigationDelegate(
           onPageFinished: (String url) async {
             await _tryExtractToken(url);
-            if (url.contains('https://vk.com') || url.contains('https://vk.com')) {
-              _controller.loadRequest(Uri.parse(_oauthUrl));
-            }
           },
           onNavigationRequest: (NavigationRequest request) async {
             if (request.url.contains('access_token=')) {
@@ -72,7 +68,7 @@ class _VkAuthScreenState extends State<VkAuthScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            tooltip: 'Обновить окно входа',
+            tooltip: 'Обновить',
             onPressed: () => _controller.loadRequest(Uri.parse(_oauthUrl)),
           ),
         ],
